@@ -57,14 +57,15 @@ function renderTemplateLines(
 
   const key = renderTemplateKey(node)
   const children = node.children || []
+  const childIndent = node.role === 'fragment' ? indent : `${indent}  `;
 
   const pseudoLines: string[] = []
   if (node.containerMode && node.containerMode !== 'contain') {
-    pseudoLines.push(`${indent}  - /children: ${node.containerMode}`)
+    pseudoLines.push(`${childIndent}- /children: ${node.containerMode}`)
   }
   if (node.props) {
     for (const [name, tv] of Object.entries(node.props)) {
-      pseudoLines.push(`${indent}  - /${name}: ${formatTextValue(tv)}`)
+      pseudoLines.push(`${childIndent}- /${name}: ${formatTextValue(tv)}`)
     }
   }
 
@@ -80,9 +81,11 @@ function renderTemplateLines(
     lines.push(`${indent}- ${key}: ${formatTextValue(children[0].text)}`)
     return
   }
-  lines.push(`${indent}- ${key}:`)
+  if (key !== 'fragment') {
+    lines.push(`${indent}- ${key}:`)
+  }
   lines.push(...pseudoLines)
   for (const child of children) {
-    renderTemplateLines(child, `${indent}  `, lines)
+    renderTemplateLines(child, `${childIndent}`, lines)
   }
 }

@@ -126,13 +126,11 @@ export function matchAriaTree(
   const isTemplateFragment = template.kind === 'role' && template.role === 'fragment'
 
   const result = mergeChildLists(
-    isChildFragment
-      ? root.children
-      : isTemplateFragment
+   isTemplateFragment && !isChildFragment
         ? [
             {
               role: 'fragment',
-              name: 'fragment',
+              name: '',
               children: [root],
               box: {
                 visible: true,
@@ -143,9 +141,8 @@ export function matchAriaTree(
             },
           ]
         : [root],
-    isTemplateFragment
-      ? template.children || []
-      : isChildFragment
+
+       isChildFragment && !isTemplateFragment
         ? [{ kind: 'role', role: 'fragment', children: [template] }]
         : [template],
     '',
@@ -376,6 +373,7 @@ function mergeNode(
     return renderChildLines(node, indent)
   }
 
+
   // Resolved key (e.g. `- heading "Hello" [level=1]`):
   // adopt the template's lens for both name and attributes.
   //   template omits name (e.g. `- heading`)        → resolved omits it
@@ -385,12 +383,15 @@ function mergeNode(
   //   template has attr   (e.g. [level=1])           → resolved includes it
   const resolvedKey = renderResolvedKey(node, template)
 
+  const isFragment =  resolvedKey.includes('fragment');
+  const childIndent = isFragment ? indent : `${indent}  `;
+
   // Recurse into children.
   // `childResult.pass` can be ignored since parent `mergeChildLists` already decided pass/fail.
   const childResult = mergeChildLists(
     node.children,
     template.children || [],
-    `${indent}  `,
+    `${childIndent}`,
     template.containerMode ?? (isDeepEqual ? 'equal' : 'contain')
   )
 
@@ -398,7 +399,7 @@ function mergeNode(
   // and prop pseudo-lines rendered after children.
   const resolvedPseudo: string[] = []
   if (template.containerMode && template.containerMode !== 'contain') {
-    resolvedPseudo.push(`${indent}  - /children: ${template.containerMode}`)
+    resolvedPseudo.push(`${childIndent}- /children: ${template.containerMode}`)
   }
 
   const allPropKeys = new Set([
@@ -415,7 +416,7 @@ function mergeNode(
         matched && tmplVal && cachedRegex(tmplVal)
           ? formatTextValue(tmplVal)
           : nodeVal
-      resolvedPseudo.push(`${indent}  - /${prop}: ${display}`)
+      resolvedPseudo.push(`${childIndent}- /${prop}: ${display}`)
     }
   }
 
@@ -423,7 +424,9 @@ function mergeNode(
 
   if (!childResult.resolved.length && !resolvedPseudo.length) {
     // one liner node with no props, e.g. `- role "name" [aria]`
-    resolved.push(`${indent}- ${resolvedKey}`)
+    if (!resolvedKey.includes('fragment')) {
+      resolved.push(`${indent}- ${resolvedKey}`)
+    }
   } else if (
     childResult.resolved.length === 1 &&
     childResult.resolved[0].trimStart().startsWith('- text: ') &&
@@ -438,7 +441,11 @@ function mergeNode(
     //    - /children: equal
     //    - /prop: value
     //    - child
-    resolved.push(`${indent}- ${resolvedKey}:`)
+    if (!resolvedKey.includes('fragment')) {
+      resolved.push(`${indent}- ${resolvedKey}:`)
+    }else{
+      console.error(resolvedKey)
+    }
     resolved.push(...resolvedPseudo)
     resolved.push(...childResult.resolved)
   }

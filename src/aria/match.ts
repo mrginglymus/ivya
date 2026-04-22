@@ -129,7 +129,19 @@ export function matchAriaTree(
     isChildFragment
       ? root.children
       : isTemplateFragment
-        ? [{ role: 'fragment', name: 'fragment', children: [root] box: {}, receivesPointerEvents: false, props: {} }]
+        ? [
+            {
+              role: 'fragment',
+              name: 'fragment',
+              children: [root],
+              box: {
+                visible: true,
+                inline: false,
+              },
+              receivesPointerEvents: false,
+              props: {},
+            },
+          ]
         : [root],
     isTemplateFragment
       ? template.children || []

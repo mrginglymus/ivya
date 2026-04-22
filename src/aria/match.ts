@@ -121,22 +121,24 @@ export function matchAriaTree(
   // rendering. Wrapping in single-element lists ensures that contract
   // holds from the top level down.
 
-  const children =
-    typeof root !== 'string' && root.role === 'fragment' ? root.children : [root]
+  const isChildFragment = typeof root !== 'string' && root.role === 'fragment'
 
-  const templates =
-    template.kind === 'role' && template.role === 'fragment'
-      ? template.children || []
-      : [template]
+  const isTemplateFragment = template.kind === 'role' && template.role === 'fragment'
 
   const result = mergeChildLists(
-    children,
-    templates,
+    isChildFragment
+      ? root.children
+      : isTemplateFragment
+        ? [{ role: 'fragment', name: 'fragment', children: [root] box: {}, receivesPointerEvents: false, props: {} }]
+        : [root],
+    isTemplateFragment
+      ? template.children || []
+      : isChildFragment
+        ? [{ kind: 'role', role: 'fragment', children: [template] }]
+        : [template],
     '',
     // Propagate container mode on root fragments
-    template.kind === 'role' && template.role === 'fragment'
-      ? template.containerMode
-      : undefined
+    isTemplateFragment ? template.containerMode : undefined
   )
 
   return {
